@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  HOST
+  VENDOR
+  ADMIN
+}
+
+enum OccasionType {
+  MARRIAGE
+  VALAIKAAPPU
+  EAR_PIERCING
+  PUBERTY
+  NAMING
+  HOUSEWARMING
+  BIRTHDAY
+  OTHER
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  phone        String?
+  passwordHash String
+  role         Role       @default(HOST)
+  createdAt    DateTime   @default(now())
+  occasions    Occasion[]
+}
+
+model Occasion {
+  id             Int          @id @default(autoincrement())
+  hostId         Int
+  host           User         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  title          String
+  type           OccasionType
+  date           DateTime
+  city           String
+  expectedGuests Int          @default(100)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([hostId])
+}
