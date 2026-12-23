@@ -9,6 +9,10 @@ import Food from './pages/Food'
 import Cards from './pages/Cards'
 import Services from './pages/Services'
 import Cart from './pages/Cart'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Dashboard from './pages/Dashboard'
+import ProtectedRoute from './components/ProtectedRoute'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
@@ -30,6 +34,16 @@ export default function App() {
           <Route path="/cards" element={page(<Cards />)} />
           <Route path="/services" element={page(<Services />)} />
           <Route path="/cart" element={page(<Cart />)} />
+          <Route path="/login" element={page(<Login />)} />
+          <Route path="/register" element={page(<Register />)} />
+          <Route
+            path="/dashboard"
+            element={page(
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            )}
+          />
         </Routes>
       </AnimatePresence>
     </>

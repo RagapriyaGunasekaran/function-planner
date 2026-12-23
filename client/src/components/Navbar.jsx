@@ -14,6 +14,8 @@ import { useEventStore } from '../store/eventStore'
 import { functions } from '../data/functions'
 import { fmt, startingPrice } from '../data/pricing'
 import AnimatedNumber from './AnimatedNumber'
+import AuthLinks from './AuthLinks'
+import { useAuth } from '../auth/AuthContext'
 
 const EASE = [0.22, 1, 0.36, 1]
 
@@ -181,6 +183,7 @@ function FunctionsMenu({ open, setOpen }) {
 
 /* ================= mobile full-screen menu ================= */
 function MobileMenu({ open, onClose, total, pathname }) {
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const setFunction = useEventStore((s) => s.setFunction)
 
@@ -282,6 +285,47 @@ function MobileMenu({ open, onClose, total, pathname }) {
                 Start planning
               </Link>
             </motion.div>
+            
+            <motion.div variants={item} className="mt-6 flex flex-wrap gap-3">
+              {user ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    onClick={onClose}
+                    className="rounded-full border border-gold/60 px-5 py-2.5 text-sm text-gold"
+                  >
+                    {user.name}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout()
+                      onClose()
+                    }}
+                    className="rounded-full border border-gold/60 px-5 py-2.5 text-sm text-cream"
+                  >
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={onClose}
+                    className="rounded-full border border-gold/60 px-5 py-2.5 text-sm text-cream"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={onClose}
+                    className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-maroon-dark"
+                  >
+                    Register
+                  </Link>
+                </>
+              )}
+            </motion.div>
           </motion.div>
         </motion.div>
       )}
@@ -380,7 +424,9 @@ export default function Navbar() {
                 </motion.div>
               )}
             </AnimatePresence>
-
+                        <div className="hidden xl:block">
+              <AuthLinks />
+            </div>
             <Link
               to="/cart"
               title="Review & book"
