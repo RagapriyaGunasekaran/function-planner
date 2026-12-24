@@ -13,6 +13,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import ProtectedRoute from './components/ProtectedRoute'
+import NewFunction from './pages/NewFunction'
+import FunctionDetail from './pages/FunctionDetail'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
@@ -44,6 +46,22 @@ export default function App() {
               </ProtectedRoute>
             )}
           />
+          <Route
+  path="/functions/new"
+  element={page(
+    <ProtectedRoute roles={['HOST']}>
+      <NewFunction />
+    </ProtectedRoute>
+  )}
+/>
+<Route
+  path="/functions/:id"
+  element={page(
+    <ProtectedRoute roles={['HOST']}>
+      <FunctionDetail />
+    </ProtectedRoute>
+  )}
+/>
         </Routes>
       </AnimatePresence>
     </>

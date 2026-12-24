@@ -1,0 +1,104 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { prisma } from '../db.js'
+import { requireAuth, requireRole } from '../middleware/auth.js'
+
+const router = Router()
+
+// every route here needs a logged-in host
+router.use(requireAuth, requireRole('HOST'))
+
+const TYPES = [
+  'MARRIAGE',
+  'VALAIKAAPPU',
+  'EAR_PIERCING',
+  'PUBERTY',
+  'NAMING',
+  'HOUSEWARMING',
+  'BIRTHDAY',
+  'OTHER',
+]
+
+function startOfToday() {
+  const d = new Date()
+  d.setUTCHours(0, 0, 0, 0)
+  return d
+}
+
+const occasionSchema = z.object({
+  title: z.string().trim().min(2, 'Title is too short').max(100, 'Title is too long'),
+  type: z.enum(TYPES, { message: 'Choose a function type' }),
+  date: z.coerce
+    .date({ message: 'Enter a valid date' })
+    .refine((d) => d >= startOfToday(), { message: 'The date cannot be in the past' }),
+  city: z.string().trim().min(2, 'Enter the city').max(60, 'City name is too long'),
+  expectedGuests: z.coerce
+    .number({ message: 'Enter the number of guests' })
+    .int('Guests must be a whole number')
+    .min(1, 'At least 1 guest')
+    .max(5000, 'Maximum 5000 guests'),
+})
+
+const updateSchema = occasionSchema
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, { message: 'Nothing to update' })
+
+function parseId(req) {
+  const id = Number(req.params.id)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+// the host's own function, or null
+function findOwn(id, hostId) {
+  return prisma.occasion.findFirst({ where: { id, hostId } })
+}
+
+router.get('/', async (req, res) => {
+  const occasions = await prisma.occasion.findMany({
+    where: { hostId: req.user.id },
+    orderBy: { date: 'asc' },
+  })
+  res.json({ occasions })
+})
+
+router.post('/', async (req, res) => {
+  const parsed = occasionSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message })
+  }
+  const occasion = await prisma.occasion.create({
+    data: { ...parsed.data, hostId: req.user.id },
+  })
+  res.status(201).json({ occasion })
+})
+
+router.get('/:id', async (req, res) => {
+  const id = parseId(req)
+  const occasion = id && (await findOwn(id, req.user.id))
+  if (!occasion) return res.status(404).json({ error: 'Function not found' })
+  res.json({ occasion })
+})
+
+router.patch('/:id', async (req, res) => {
+  const id = parseId(req)
+  const existing = id && (await findOwn(id, req.user.id))
+  if (!existing) return res.status(404).json({ error: 'Function not found' })
+
+  const parsed = updateSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message })
+  }
+  const occasion = await prisma.occasion.update({ where: { id }, data: parsed.data })
+  res.json({ occasion })
+})
+
+router.delete('/:id', async (req, res) => {
+  const id = parseId(req)
+  const existing = id && (await findOwn(id, req.user.id))
+  if (!existing) return res.status(404).json({ error: 'Function not found' })
+
+  await prisma.occasion.delete({ where: { id } })
+  res.status(204).end()
+})
+
+export default router
