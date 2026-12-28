@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import Footer from '../components/Footer'
 import FunctionForm from '../components/FunctionForm'
+import { Card, PageHeader } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 
@@ -15,14 +15,14 @@ export default function NewFunction() {
 
   return (
     <>
-      <section className="min-h-[70vh] bg-cream px-4 pb-16 pt-16">
-        <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 gold-border">
-          <h1 className="font-display text-3xl text-maroon">New function</h1>
-          <p className="mb-6 mt-1 text-sm text-gray-600">Tell us the basics. You can change them later.</p>
-          <FunctionForm submitLabel="Create function" onSubmit={create} />
-        </div>
-      </section>
-      <Footer />
+      <PageHeader
+        back={{ to: '/dashboard', label: 'Overview' }}
+        title="New function"
+        subtitle="Tell us the basics. You can change them later."
+      />
+      <Card className="max-w-xl">
+        <FunctionForm submitLabel="Create function" onSubmit={create} />
+      </Card>
     </>
   )
 }

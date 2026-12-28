@@ -2,6 +2,8 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import Navbar from './components/Navbar'
 import PageTransition from './components/PageTransition'
+import Workspace from './components/Workspace'
+import ProtectedRoute from './components/ProtectedRoute'
 import Home from './pages/Home'
 import Venues from './pages/Venues'
 import Decor from './pages/Decor'
@@ -12,16 +14,66 @@ import Cart from './pages/Cart'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
-import ProtectedRoute from './components/ProtectedRoute'
 import NewFunction from './pages/NewFunction'
 import FunctionDetail from './pages/FunctionDetail'
 import Browse from './pages/Browse'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
+const AUTH = ['/login', '/register']
+const WORKSPACE = ['/dashboard', '/functions', '/browse']
+const startsWith = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'))
+
 export default function App() {
   const location = useLocation()
+  const { pathname } = location
 
+  // sign-in pages: their own layout, no public navbar
+  if (startsWith(pathname, AUTH)) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    )
+  }
+
+  // logged-in workspace: sidebar layout, no public navbar
+  if (startsWith(pathname, WORKSPACE)) {
+    return (
+      <Routes>
+        <Route element={<Workspace />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/functions/new"
+            element={
+              <ProtectedRoute roles={['HOST']}>
+                <NewFunction />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/functions/:id"
+            element={
+              <ProtectedRoute roles={['HOST']}>
+                <FunctionDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/browse"
+            element={
+              <ProtectedRoute roles={['HOST']}>
+                <Browse />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
+      </Routes>
+    )
+  }
+
+  // public website
   return (
     <>
       <Navbar />
@@ -37,40 +89,6 @@ export default function App() {
           <Route path="/cards" element={page(<Cards />)} />
           <Route path="/services" element={page(<Services />)} />
           <Route path="/cart" element={page(<Cart />)} />
-          <Route path="/login" element={page(<Login />)} />
-          <Route path="/register" element={page(<Register />)} />
-          <Route
-            path="/dashboard"
-            element={page(
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            )}
-          />
-          <Route
-  path="/functions/new"
-  element={page(
-    <ProtectedRoute roles={['HOST']}>
-      <NewFunction />
-    </ProtectedRoute>
-  )}
-/>
-<Route
-  path="/functions/:id"
-  element={page(
-    <ProtectedRoute roles={['HOST']}>
-      <FunctionDetail />
-    </ProtectedRoute>
-  )}
-/>
-          <Route
-  path="/browse"
-  element={page(
-    <ProtectedRoute roles={['HOST']}>
-      <Browse />
-    </ProtectedRoute>
-  )}
-/>
         </Routes>
       </AnimatePresence>
     </>

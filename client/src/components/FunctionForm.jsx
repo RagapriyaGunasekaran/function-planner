@@ -1,8 +1,6 @@
 import { useState } from 'react'
+import { Alert, Button, Input, Select } from './ui'
 import { occasionTypes } from '../data/occasionTypes'
-
-const input =
-  'w-full rounded-xl border border-gold/50 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-gold'
 
 export default function FunctionForm({ initial, submitLabel, onSubmit, onCancel }) {
   const [form, setForm] = useState({
@@ -31,74 +29,54 @@ export default function FunctionForm({ initial, submitLabel, onSubmit, onCancel 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <label className="block text-sm text-maroon">
-        Title
-        <input
-          className={`${input} mt-1`}
-          placeholder="For example: Anu's valaikaappu"
-          value={form.title}
-          onChange={set('title')}
-          required
-        />
-      </label>
+    <form onSubmit={submit} className="space-y-5">
+      <Input
+        label="Title"
+        placeholder="For example: Anu's valaikaappu"
+        value={form.title}
+        onChange={set('title')}
+        required
+      />
 
-      <label className="block text-sm text-maroon">
-        Type of function
-        <select className={`${input} mt-1`} value={form.type} onChange={set('type')}>
-          {occasionTypes.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.emoji} {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="Type of function" value={form.type} onChange={set('type')}>
+        {occasionTypes.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm text-maroon">
-          Date
-          <input
-            type="date"
-            className={`${input} mt-1`}
-            min={today}
-            value={form.date}
-            onChange={set('date')}
-            required
-          />
-        </label>
-        <label className="block text-sm text-maroon">
-          City
-          <input className={`${input} mt-1`} value={form.city} onChange={set('city')} required />
-        </label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Input label="Date" type="date" min={today} value={form.date} onChange={set('date')} required />
+        <Input label="City" value={form.city} onChange={set('city')} required />
       </div>
 
-      <label className="block text-sm text-maroon">
-        Expected guests: {form.expectedGuests}
+      <div>
+        <label htmlFor="guests" className="text-sm font-medium text-maroon-dark">
+          Expected guests: <span className="font-semibold">{form.expectedGuests}</span>
+        </label>
         <input
+          id="guests"
           type="range"
           min={10}
           max={1000}
           step={10}
           value={form.expectedGuests}
           onChange={set('expectedGuests')}
-          className="mt-2 w-full accent-gold"
+          className="mt-2 w-full accent-maroon"
         />
-      </label>
+      </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <Alert>{error}</Alert>}
 
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-full bg-maroon px-6 py-3 font-semibold text-gold disabled:opacity-50"
-        >
-          {busy ? 'Saving...' : submitLabel}
-        </button>
+        <Button type="submit" busy={busy}>
+          {submitLabel}
+        </Button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-full border border-gold px-6 py-3 text-maroon">
+          <Button variant="secondary" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

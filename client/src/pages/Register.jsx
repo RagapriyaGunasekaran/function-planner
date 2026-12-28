@@ -1,22 +1,22 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import Footer from '../components/Footer'
+import { Link, Navigate } from 'react-router-dom'
+import { Store, Users } from 'lucide-react'
+import AuthLayout from '../components/AuthLayout'
+import { Alert, Button, Input } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 
-const input =
-  'w-full rounded-xl border border-gold/50 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-gold'
-
 const roles = [
-  { id: 'HOST', label: 'Family (host)', hint: 'I am planning a function' },
-  { id: 'VENDOR', label: 'Service provider', hint: 'I offer services to families' },
+  { id: 'HOST', label: 'Family (host)', hint: 'Plan a function', icon: Users },
+  { id: 'VENDOR', label: 'Service provider', hint: 'Offer services to families', icon: Store },
 ]
 
 export default function Register() {
-  const { register } = useAuth()
-  const navigate = useNavigate()
+  const { user, loading, register } = useAuth()
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', role: 'HOST' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  if (!loading && user) return <Navigate to="/dashboard" replace />
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -26,81 +26,79 @@ export default function Register() {
     setBusy(true)
     try {
       await register(form)
-      navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err.message)
-    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <>
-      <section className="min-h-[70vh] bg-cream px-4 pb-16 pt-32">
-        <form onSubmit={submit} className="mx-auto max-w-md space-y-4 rounded-3xl bg-white p-8 gold-border">
-          <h1 className="font-display text-3xl text-maroon">Create an account</h1>
-
-          <div className="grid grid-cols-2 gap-2">
-            {roles.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, role: r.id }))}
-                className={`rounded-xl border p-3 text-left transition ${
-                  form.role === r.id ? 'border-gold bg-gold/20 ring-1 ring-gold' : 'border-gray-200 hover:border-gold'
-                }`}
-              >
-                <span className="block text-sm font-semibold text-maroon">{r.label}</span>
-                <span className="block text-xs text-gray-600">{r.hint}</span>
-              </button>
-            ))}
+    <AuthLayout
+      title="Create your account"
+      subtitle="It takes less than a minute."
+      footer={
+        <>
+          Already registered?{' '}
+          <Link to="/login" className="font-medium text-maroon underline">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <fieldset>
+          <legend className="text-sm font-medium text-maroon-dark">I am a</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-3">
+            {roles.map((r) => {
+              const Icon = r.icon
+              const on = form.role === r.id
+              return (
+                <label
+                  key={r.id}
+                  className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3 transition focus-within:ring-2 focus-within:ring-gold/60 ${
+                    on ? 'border-maroon bg-gold/15' : 'border-gold/50 bg-white hover:border-maroon'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={r.id}
+                    checked={on}
+                    onChange={set('role')}
+                    className="sr-only"
+                  />
+                  <Icon size={20} className="text-maroon" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-maroon-dark">{r.label}</span>
+                  <span className="text-xs text-stone-600">{r.hint}</span>
+                </label>
+              )
+            })}
           </div>
+        </fieldset>
 
-          <input className={input} placeholder="Full name" value={form.name} onChange={set('name')} required />
-          <input
-            className={input}
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            value={form.email}
-            onChange={set('email')}
-            required
-          />
-          <input
-            className={input}
-            placeholder="Mobile number (optional)"
-            inputMode="numeric"
-            maxLength={10}
-            value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '') }))}
-          />
-          <input
-            className={input}
-            type="password"
-            placeholder="Password (at least 8 characters)"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={set('password')}
-            required
-          />
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-maroon py-3 font-semibold text-gold disabled:opacity-50"
-          >
-            {busy ? 'Creating account...' : 'Create account'}
-          </button>
-          <p className="text-center text-sm text-gray-600">
-            Already registered?{' '}
-            <Link to="/login" className="text-maroon underline">
-              Log in
-            </Link>
-          </p>
-        </form>
-      </section>
-      <Footer />
-    </>
+        <Input label="Full name" value={form.name} onChange={set('name')} required />
+        <Input label="Email" type="email" autoComplete="email" value={form.email} onChange={set('email')} required />
+        <Input
+          label="Mobile number (optional)"
+          inputMode="numeric"
+          maxLength={10}
+          value={form.phone}
+          onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '') }))}
+        />
+        <Input
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 8 characters"
+          value={form.password}
+          onChange={set('password')}
+          required
+        />
+        {error && <Alert>{error}</Alert>}
+        <Button type="submit" busy={busy} className="w-full">
+          Create account
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }
