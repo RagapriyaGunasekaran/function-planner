@@ -15,6 +15,7 @@ import Dashboard from './pages/Dashboard'
 import ProtectedRoute from './components/ProtectedRoute'
 import NewFunction from './pages/NewFunction'
 import FunctionDetail from './pages/FunctionDetail'
+import Browse from './pages/Browse'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
@@ -59,6 +60,14 @@ export default function App() {
   element={page(
     <ProtectedRoute roles={['HOST']}>
       <FunctionDetail />
+    </ProtectedRoute>
+  )}
+/>
+          <Route
+  path="/browse"
+  element={page(
+    <ProtectedRoute roles={['HOST']}>
+      <Browse />
     </ProtectedRoute>
   )}
 />

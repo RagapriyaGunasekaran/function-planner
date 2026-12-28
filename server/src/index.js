@@ -5,6 +5,8 @@ import helmet from 'helmet'
 import { prisma } from './db.js'
 import authRoutes from './routes/auth.js'
 import occasionRoutes from './routes/occasions.js'
+import listingRoutes from './routes/listings.js'
+import vendorListingRoutes from './routes/vendorListing.js'
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing in .env')
@@ -29,6 +31,8 @@ app.get('/api/health', async (req, res, next) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/occasions', occasionRoutes)
+app.use('/api/listings', listingRoutes)
+app.use('/api/vendor/listing', vendorListingRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })

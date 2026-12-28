@@ -4,6 +4,7 @@ import Footer from '../components/Footer'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { formatDate, typeOf } from '../data/occasionTypes'
+import VendorListing from '../components/VendorListing'
 
 function HostDashboard() {
   const { token } = useAuth()
@@ -24,9 +25,14 @@ function HostDashboard() {
     <>
       <div className="mt-6 flex items-center justify-between">
         <h2 className="font-display text-2xl text-maroon">Your functions</h2>
-        <Link to="/functions/new" className="rounded-full bg-maroon px-5 py-2 text-sm font-semibold text-gold">
-          + New function
-        </Link>
+                <div className="flex gap-2">
+          <Link to="/browse" className="rounded-full border border-gold px-5 py-2 text-sm text-maroon">
+            Browse vendors
+          </Link>
+          <Link to="/functions/new" className="rounded-full bg-maroon px-5 py-2 text-sm font-semibold text-gold">
+            + New function
+          </Link>
+        </div>
       </div>
 
       {error && <p className="mt-4 text-red-600">{error}</p>}
@@ -87,9 +93,7 @@ export default function Dashboard() {
           {user.role === 'HOST' ? (
             <HostDashboard />
           ) : (
-            <p className="mt-6 rounded-xl bg-gold/10 p-4 text-sm text-gray-700">
-              Your listing and request inbox will appear here once the vendor side is built.
-            </p>
+            <VendorListing />
           )}
         </div>
       </section>
