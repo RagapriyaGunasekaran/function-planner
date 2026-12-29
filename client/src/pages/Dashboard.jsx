@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, MapPin, Plus, Search, Users } from 'lucide-react'
 import Journey from '../components/Journey'
-import VendorListing from '../components/VendorListing'
+import VendorOverview from '../components/VendorOverview'
 import { Alert, Badge, Button, EmptyState, PageHeader, Photo, Spinner } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
@@ -142,5 +142,5 @@ function HostDashboard() {
 
 export default function Dashboard() {
   const { user } = useAuth()
-  return user.role === 'VENDOR' ? <VendorListing /> : <HostDashboard />
+  return user.role === 'VENDOR' ? <VendorOverview /> : <HostDashboard />
 }

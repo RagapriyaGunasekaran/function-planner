@@ -48,6 +48,7 @@ model Occasion {
   expectedGuests Int          @default(100)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  requests       ServiceRequest[]
 
   @@index([hostId])
 }
@@ -86,6 +87,49 @@ model Listing {
   isActive    Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  requests    ServiceRequest[]
+  unavailable UnavailableDate[]
+  
 
   @@index([category, city])
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+model ServiceRequest {
+  id          Int           @id @default(autoincrement())
+  occasionId  Int
+  occasion    Occasion      @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  listingId   Int
+  listing     Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  date        DateTime      @db.Date
+  guests      Int
+  note        String?
+  vendorNote  String?
+  systemNote  String?
+  status      RequestStatus @default(PENDING)
+  expiresAt   DateTime
+  respondedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([listingId, status])
+  @@index([occasionId])
+}
+
+model UnavailableDate {
+  id        Int      @id @default(autoincrement())
+  listingId Int
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([listingId, date])
 }

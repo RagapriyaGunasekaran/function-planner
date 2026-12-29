@@ -88,8 +88,25 @@ router.patch('/:id', async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message })
   }
-  const occasion = await prisma.occasion.update({ where: { id }, data: parsed.data })
-  res.json({ occasion })
+
+  const dateChanged =
+    parsed.data.date !== undefined && parsed.data.date.getTime() !== existing.date.getTime()
+
+  // vendors replied for the old date, so those requests are closed with the change
+  const result = await prisma.$transaction(async (tx) => {
+    const occasion = await tx.occasion.update({ where: { id }, data: parsed.data })
+    let cancelled = 0
+    if (dateChanged) {
+      const r = await tx.serviceRequest.updateMany({
+        where: { occasionId: id, status: { in: ['PENDING', 'ACCEPTED'] } },
+        data: { status: 'CANCELLED', systemNote: 'The function date was changed' },
+      })
+      cancelled = r.count
+    }
+    return { occasion, cancelled }
+  })
+
+  res.json({ occasion: result.occasion, cancelledRequests: result.cancelled })
 })
 
 router.delete('/:id', async (req, res) => {

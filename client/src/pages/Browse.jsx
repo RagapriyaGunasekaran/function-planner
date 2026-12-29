@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
+import RequestDialog from '../components/RequestDialog'
 import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Photo, Select, Spinner } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { categories, catOf, unitLabel } from '../data/categories'
 import { daysUntil, formatDate } from '../data/occasionTypes'
+import { statusMeta } from '../data/requests'
 import { fmt } from '../data/pricing'
 
 const sorters = {
@@ -14,23 +16,60 @@ const sorters = {
   name: (a, b) => a.name.localeCompare(b.name),
 }
 
+function ListingAction({ l, current, req, onRequest }) {
+  const active = req && (req.status === 'PENDING' || req.status === 'ACCEPTED')
+  const unavailable = l.available === false
+  const tooSmall = Boolean(
+    current && l.category === 'HALL' && l.capacity && current.expectedGuests > l.capacity
+  )
+
+  if (active) {
+    return (
+      <div className="mt-4 space-y-3">
+        <Badge tone={statusMeta[req.status].tone}>{statusMeta[req.status].label}</Badge>
+        <Button as={Link} to={`/requests?function=${current.id}`} variant="secondary" className="w-full">
+          View request
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-4 space-y-3">
+      {current && unavailable && <Badge tone="danger">Unavailable on {formatDate(current.date)}</Badge>}
+      {current && l.available === true && !tooSmall && <Badge tone="success">Free on {formatDate(current.date)}</Badge>}
+      {tooSmall && (
+        <Badge tone="warning">
+          Seats {l.capacity}, too small for {current.expectedGuests}
+        </Badge>
+      )}
+      {req && <p className="text-xs text-stone-600">Previous request: {statusMeta[req.status].label}</p>}
+      <Button className="w-full" disabled={!current || unavailable || tooSmall} onClick={() => onRequest(l)}>
+        Request quotation
+      </Button>
+    </div>
+  )
+}
+
 export default function Browse() {
   const { token } = useAuth()
-  const [all, setAll] = useState(null)
-  const [occasions, setOccasions] = useState([])
+  const [occasions, setOccasions] = useState(null)
   const [functionId, setFunctionId] = useState('')
+  const [all, setAll] = useState(null)
+  const [requests, setRequests] = useState([])
   const [error, setError] = useState('')
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [sort, setSort] = useState('price-asc')
+  const [dialogListing, setDialogListing] = useState(null)
+  const [sent, setSent] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([api('/listings', { token }), api('/occasions', { token })])
-      .then(([l, o]) => {
+    api('/occasions', { token })
+      .then((o) => {
         if (cancelled) return
-        setAll(l.listings)
         setOccasions(o.occasions)
         const pick = o.occasions.find((x) => daysUntil(x.date) >= 0) ?? o.occasions[0]
         setFunctionId(pick ? String(pick.id) : '')
@@ -40,6 +79,36 @@ export default function Browse() {
       cancelled = true
     }
   }, [token])
+
+  const current = occasions?.find((o) => String(o.id) === functionId)
+  const currentId = current?.id ?? null
+  const currentDay = current ? current.date.slice(0, 10) : ''
+
+  useEffect(() => {
+    if (!occasions) return
+    let cancelled = false
+    Promise.all([
+      api(`/listings${currentDay ? `?date=${currentDay}` : ''}`, { token }),
+      currentId ? api(`/requests?occasionId=${currentId}`, { token }) : Promise.resolve({ requests: [] }),
+    ])
+      .then(([l, r]) => {
+        if (cancelled) return
+        setAll(l.listings)
+        setRequests(r.requests)
+      })
+      .catch((e) => !cancelled && setError(e.message))
+    return () => {
+      cancelled = true
+    }
+  }, [token, occasions, currentId, currentDay])
+
+  const byListing = useMemo(() => {
+    const m = {}
+    requests.forEach((r) => {
+      if (!m[r.listingId]) m[r.listingId] = r // newest first
+    })
+    return m
+  }, [requests])
 
   const counts = useMemo(() => {
     const m = {}
@@ -61,8 +130,6 @@ export default function Browse() {
       .sort(sorters[sort])
   }, [all, category, city, maxPrice, sort])
 
-  const current = occasions.find((o) => String(o.id) === functionId)
-
   const catButton = (value, label, count) => (
     <button
       key={value || 'all'}
@@ -83,10 +150,20 @@ export default function Browse() {
       <PageHeader
         back={{ to: '/dashboard', label: 'Overview' }}
         title="Browse vendors"
-        subtitle="Demo vendors for the prototype. Requesting quotations comes next."
+        subtitle="Demo vendors for the prototype. Availability is checked for your function's date."
       />
 
       {error && <Alert>{error}</Alert>}
+      {sent && (
+        <div className="mb-6">
+          <Alert tone="success">
+            {sent}{' '}
+            <Link to={`/requests?function=${currentId}`} className="font-medium underline">
+              View your requests
+            </Link>
+          </Alert>
+        </div>
+      )}
       {!all && !error && (
         <div className="flex justify-center py-24">
           <Spinner />
@@ -102,14 +179,17 @@ export default function Browse() {
                   <span className="text-stone-600">Planning for</span>
                   <span className="font-semibold text-maroon-dark">{current.title}</span>
                   <span className="text-stone-600">
-                    {formatDate(current.date)} · {current.city}
+                    {formatDate(current.date)} · {current.city} · {current.expectedGuests} guests
                   </span>
                 </div>
                 {occasions.length > 1 && (
                   <Select
                     aria-label="Choose function"
                     value={functionId}
-                    onChange={(e) => setFunctionId(e.target.value)}
+                    onChange={(e) => {
+                      setSent('')
+                      setFunctionId(e.target.value)
+                    }}
                     className="w-56"
                   >
                     {occasions.map((o) => (
@@ -122,7 +202,7 @@ export default function Browse() {
               </>
             ) : (
               <>
-                <p className="text-sm text-stone-700">Create a function first, so quotations can be attached to it.</p>
+                <p className="text-sm text-stone-700">Create a function first, so requests can be attached to it.</p>
                 <Button as={Link} to="/functions/new">
                   New function
                 </Button>
@@ -214,6 +294,7 @@ export default function Browse() {
                           </span>
                           {l.capacity && <span className="text-xs text-stone-600">Seats {l.capacity}</span>}
                         </div>
+                        <ListingAction l={l} current={current} req={byListing[l.id]} onRequest={setDialogListing} />
                       </div>
                     </article>
                   ))}
@@ -222,6 +303,20 @@ export default function Browse() {
             </section>
           </div>
         </div>
+      )}
+
+      {current && (
+        <RequestDialog
+          key={dialogListing?.id ?? 'none'}
+          listing={dialogListing}
+          occasion={current}
+          onClose={() => setDialogListing(null)}
+          onSent={(r) => {
+            setRequests((prev) => [r, ...prev])
+            setSent(`Request sent to ${r.listing.name}.`)
+            setDialogListing(null)
+          }}
+        />
       )}
     </>
   )

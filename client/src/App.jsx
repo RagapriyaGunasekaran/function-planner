@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import PageTransition from './components/PageTransition'
 import Workspace from './components/Workspace'
 import ProtectedRoute from './components/ProtectedRoute'
+import VendorListing from './components/VendorListing'
 import Home from './pages/Home'
 import Venues from './pages/Venues'
 import Decor from './pages/Decor'
@@ -17,12 +18,18 @@ import Dashboard from './pages/Dashboard'
 import NewFunction from './pages/NewFunction'
 import FunctionDetail from './pages/FunctionDetail'
 import Browse from './pages/Browse'
+import HostRequests from './pages/HostRequests'
+import VendorRequests from './pages/VendorRequests'
+import VendorCalendar from './pages/VendorCalendar'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
 const AUTH = ['/login', '/register']
-const WORKSPACE = ['/dashboard', '/functions', '/browse']
+const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor']
 const startsWith = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'))
+
+const host = (el) => <ProtectedRoute roles={['HOST']}>{el}</ProtectedRoute>
+const vendor = (el) => <ProtectedRoute roles={['VENDOR']}>{el}</ProtectedRoute>
 
 export default function App() {
   const location = useLocation()
@@ -44,30 +51,13 @@ export default function App() {
       <Routes>
         <Route element={<Workspace />}>
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route
-            path="/functions/new"
-            element={
-              <ProtectedRoute roles={['HOST']}>
-                <NewFunction />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/functions/:id"
-            element={
-              <ProtectedRoute roles={['HOST']}>
-                <FunctionDetail />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/browse"
-            element={
-              <ProtectedRoute roles={['HOST']}>
-                <Browse />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/functions/new" element={host(<NewFunction />)} />
+          <Route path="/functions/:id" element={host(<FunctionDetail />)} />
+          <Route path="/browse" element={host(<Browse />)} />
+          <Route path="/requests" element={host(<HostRequests />)} />
+          <Route path="/listing" element={vendor(<VendorListing />)} />
+          <Route path="/vendor/requests" element={vendor(<VendorRequests />)} />
+          <Route path="/vendor/calendar" element={vendor(<VendorCalendar />)} />
         </Route>
       </Routes>
     )

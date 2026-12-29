@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '../db.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { CATEGORIES } from '../utils/categories.js'
+import { parseDay } from '../utils/dates.js'
 
 const router = Router()
 router.use(requireAuth, requireRole('HOST', 'ADMIN'))
@@ -26,12 +27,16 @@ const querySchema = z.object({
   city: z.string().trim().max(60).optional(),
   maxPrice: z.coerce.number().int().positive().optional(),
   minCapacity: z.coerce.number().int().positive().optional(),
+  date: z.string().optional(),
 })
 
 router.get('/', async (req, res) => {
   const parsed = querySchema.safeParse(req.query)
   if (!parsed.success) return res.status(400).json({ error: 'Invalid filter' })
-  const { category, city, maxPrice, minCapacity } = parsed.data
+  const { category, city, maxPrice, minCapacity, date } = parsed.data
+
+  const day = date ? parseDay(date) : null
+  if (date && !day) return res.status(400).json({ error: 'Invalid date' })
 
   const listings = await prisma.listing.findMany({
     where: {
@@ -44,7 +49,16 @@ router.get('/', async (req, res) => {
     orderBy: { priceFrom: 'asc' },
     select: PUBLIC_FIELDS,
   })
-  res.json({ listings })
+
+  if (!day) return res.json({ listings })
+
+  // availability for the function date: a vendor is free unless they blocked it
+  const blocked = await prisma.unavailableDate.findMany({
+    where: { date: day, listingId: { in: listings.map((l) => l.id) } },
+    select: { listingId: true },
+  })
+  const blockedIds = new Set(blocked.map((b) => b.listingId))
+  res.json({ listings: listings.map((l) => ({ ...l, available: !blockedIds.has(l.id) })) })
 })
 
 router.get('/:id', async (req, res) => {

@@ -21,16 +21,17 @@ import { useAuth } from '../auth/AuthContext'
 const HOST_NAV = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: ['/dashboard', '/functions'] },
   { to: '/browse', label: 'Browse vendors', icon: Search, match: ['/browse'] },
-  { label: 'Requests', icon: Inbox, soon: true },
+  { to: '/requests', label: 'Requests', icon: Inbox, match: ['/requests'] },
   { label: 'Guests', icon: Users, soon: true },
   { label: 'Budget', icon: Wallet, soon: true },
   { label: 'Moi records', icon: BookOpen, soon: true },
 ]
 
 const VENDOR_NAV = [
-  { to: '/dashboard', label: 'My listing', icon: Store, match: ['/dashboard'] },
-  { label: 'Requests', icon: Inbox, soon: true },
-  { label: 'Calendar', icon: CalendarDays, soon: true },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: ['/dashboard'] },
+  { to: '/listing', label: 'My listing', icon: Store, match: ['/listing'] },
+  { to: '/vendor/requests', label: 'Requests', icon: Inbox, match: ['/vendor/requests'] },
+  { to: '/vendor/calendar', label: 'Calendar', icon: CalendarDays, match: ['/vendor/calendar'] },
   { label: 'Quotations', icon: FileText, soon: true },
   { label: 'Invoices', icon: Receipt, soon: true },
 ]

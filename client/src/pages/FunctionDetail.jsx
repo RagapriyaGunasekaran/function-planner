@@ -1,38 +1,64 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CalendarDays, MapPin, Pencil, Trash2, Users } from 'lucide-react'
 import FunctionForm from '../components/FunctionForm'
 import Journey from '../components/Journey'
+import RequestCard from '../components/RequestCard'
 import { Alert, Badge, Button, Card, PageHeader, Photo, Spinner } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { daysUntil, formatDate, typeOf } from '../data/occasionTypes'
 
-const COMING = ['Plan and estimate', 'Vendor requests and quotations', 'Guests and invitation', 'Tasks and budget', 'Moi records']
+const COMING = ['Quotations and invoices', 'Guests and invitation', 'Tasks and budget', 'Moi records']
 
 export default function FunctionDetail() {
   const { id } = useParams()
   const { token } = useAuth()
   const navigate = useNavigate()
   const [occasion, setOccasion] = useState(null)
+  const [requests, setRequests] = useState([])
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
+
+  const loadRequests = useCallback(
+    () =>
+      api(`/requests?occasionId=${id}`, { token })
+        .then((d) => setRequests(d.requests))
+        .catch((e) => setError(e.message)),
+    [id, token]
+  )
 
   useEffect(() => {
     let cancelled = false
     api(`/occasions/${id}`, { token })
       .then((d) => !cancelled && setOccasion(d.occasion))
       .catch((e) => !cancelled && setError(e.message))
+    loadRequests()
     return () => {
       cancelled = true
     }
-  }, [id, token])
+  }, [id, token, loadRequests])
 
   const save = async (data) => {
     const d = await api(`/occasions/${id}`, { method: 'PATCH', body: data, token })
     setOccasion(d.occasion)
     setEditing(false)
+    if (d.cancelledRequests) {
+      setNotice(`The date changed, so ${d.cancelledRequests} active vendor request(s) were cancelled. Request those vendors again.`)
+      loadRequests()
+    }
+  }
+
+  const cancelRequest = async (rid) => {
+    setError('')
+    try {
+      await api(`/requests/${rid}/cancel`, { method: 'PATCH', token })
+      await loadRequests()
+    } catch (e) {
+      setError(e.message)
+    }
   }
 
   const remove = async () => {
@@ -62,6 +88,7 @@ export default function FunctionDetail() {
 
   const t = typeOf(occasion.type)
   const d = daysUntil(occasion.date)
+  const activeCount = requests.filter((r) => r.status === 'PENDING' || r.status === 'ACCEPTED').length
 
   return (
     <>
@@ -83,11 +110,14 @@ export default function FunctionDetail() {
         }
       />
 
-      {error && <Alert>{error}</Alert>}
+      <div className="mb-6 space-y-3">
+        {error && <Alert>{error}</Alert>}
+        {notice && <Alert tone="success">{notice}</Alert>}
+      </div>
 
       {confirming && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm text-red-900">Delete this function? This cannot be undone.</p>
+          <p className="text-sm text-red-900">Delete this function and its requests? This cannot be undone.</p>
           <div className="flex gap-2">
             <Button variant="danger" onClick={remove}>
               Yes, delete
@@ -101,6 +131,12 @@ export default function FunctionDetail() {
 
       {editing ? (
         <Card className="max-w-xl">
+          {activeCount > 0 && (
+            <p className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              You have {activeCount} active vendor request(s). Changing the date will cancel them, because the vendors
+              replied for the old date.
+            </p>
+          )}
           <FunctionForm
             initial={occasion}
             submitLabel="Save changes"
@@ -144,6 +180,26 @@ export default function FunctionDetail() {
           </section>
 
           <Journey date={occasion.date} />
+
+          <section>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl text-maroon">Vendor requests</h2>
+              <Button as={Link} to="/browse" variant="secondary">
+                Browse vendors
+              </Button>
+            </div>
+            {requests.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-gold/60 bg-white/60 p-6 text-sm text-stone-600">
+                No requests yet. Browse vendors who are free on {formatDate(occasion.date)} and request a quotation.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {requests.map((r) => (
+                  <RequestCard key={r.id} request={r} onCancel={cancelRequest} />
+                ))}
+              </div>
+            )}
+          </section>
 
           <Card>
             <h2 className="font-display text-xl text-maroon">Coming next</h2>

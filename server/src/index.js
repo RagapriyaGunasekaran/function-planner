@@ -7,6 +7,9 @@ import authRoutes from './routes/auth.js'
 import occasionRoutes from './routes/occasions.js'
 import listingRoutes from './routes/listings.js'
 import vendorListingRoutes from './routes/vendorListing.js'
+import requestRoutes from './routes/requests.js'
+import vendorRequestRoutes from './routes/vendorRequests.js'
+import vendorCalendarRoutes from './routes/vendorCalendar.js'
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing in .env')
@@ -33,6 +36,9 @@ app.use('/api/auth', authRoutes)
 app.use('/api/occasions', occasionRoutes)
 app.use('/api/listings', listingRoutes)
 app.use('/api/vendor/listing', vendorListingRoutes)
+app.use('/api/requests', requestRoutes)
+app.use('/api/vendor/requests', vendorRequestRoutes)
+app.use('/api/vendor/calendar', vendorCalendarRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })
