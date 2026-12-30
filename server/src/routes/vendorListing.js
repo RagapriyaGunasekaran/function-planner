@@ -32,8 +32,11 @@ const listingSchema = z
     imageUrl: z
       .string()
       .trim()
-      .url('Enter a valid image link')
-      .refine((u) => u.startsWith('https://'), 'Image link must start with https://')
+      .max(300, 'Image link is too long')
+      .refine(
+        (u) => !u.includes('..') && (/^https:\/\/\S+$/.test(u) || /^\/images\/[\w\-./]+$/.test(u)),
+        'Image link must start with https:// (or /images/ for photos in this app)'
+      )
       .optional(),
     isActive: z.boolean().optional(),
   })

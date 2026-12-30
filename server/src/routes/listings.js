@@ -52,22 +52,17 @@ router.get('/', async (req, res) => {
 
   if (!day) return res.json({ listings })
 
-  // availability for the function date: a vendor is free unless they blocked it
-  const blocked = await prisma.unavailableDate.findMany({
-    where: { date: day, listingId: { in: listings.map((l) => l.id) } },
-    select: { listingId: true },
-  })
-  const blockedIds = new Set(blocked.map((b) => b.listingId))
-  res.json({ listings: listings.map((l) => ({ ...l, available: !blockedIds.has(l.id) })) })
-})
-
-router.get('/:id', async (req, res) => {
-  const id = Number(req.params.id)
-  const listing =
-    Number.isInteger(id) &&
-    (await prisma.listing.findFirst({ where: { id, isActive: true }, select: PUBLIC_FIELDS }))
-  if (!listing) return res.status(404).json({ error: 'Listing not found' })
-  res.json({ listing })
+    // availability for the function date: free unless blocked or already booked
+  const ids = listings.map((l) => l.id)
+  const [blocked, booked] = await Promise.all([
+    prisma.unavailableDate.findMany({ where: { date: day, listingId: { in: ids } }, select: { listingId: true } }),
+    prisma.booking.findMany({
+      where: { date: day, status: 'CONFIRMED', listingId: { in: ids } },
+      select: { listingId: true },
+    }),
+  ])
+  const unavailable = new Set([...blocked, ...booked].map((b) => b.listingId))
+  res.json({ listings: listings.map((l) => ({ ...l, available: !unavailable.has(l.id) })) })
 })
 
 export default router

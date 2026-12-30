@@ -4,9 +4,10 @@ const STEPS = ['Requested', 'Vendor replied', 'Quotation', 'Confirmed', 'Paid']
 const REACHED = { PENDING: 0, ACCEPTED: 1 }
 const END_LABEL = { DECLINED: 'Declined', EXPIRED: 'No reply', CANCELLED: 'Cancelled' }
 
-export default function RequestTracker({ status }) {
+// stage (0 to 4) lets the caller say how far a request has really got
+export default function RequestTracker({ status, stage }) {
   const ended = END_LABEL[status]
-  const reached = ended ? 0 : (REACHED[status] ?? 0)
+  const reached = ended ? 0 : (stage ?? REACHED[status] ?? 0)
   const steps = ended ? [STEPS[0], ended] : STEPS
 
   return (

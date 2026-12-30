@@ -21,11 +21,14 @@ import Browse from './pages/Browse'
 import HostRequests from './pages/HostRequests'
 import VendorRequests from './pages/VendorRequests'
 import VendorCalendar from './pages/VendorCalendar'
+import QuotationView from './pages/QuotationView'
+import QuotationBuilder from './pages/QuotationBuilder'
+import VendorQuotations from './pages/VendorQuotations'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
 const AUTH = ['/login', '/register']
-const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor']
+const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor', '/quotations']
 const startsWith = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'))
 
 const host = (el) => <ProtectedRoute roles={['HOST']}>{el}</ProtectedRoute>
@@ -58,6 +61,16 @@ export default function App() {
           <Route path="/listing" element={vendor(<VendorListing />)} />
           <Route path="/vendor/requests" element={vendor(<VendorRequests />)} />
           <Route path="/vendor/calendar" element={vendor(<VendorCalendar />)} />
+          <Route
+            path="/quotations/:id"
+            element={
+              <ProtectedRoute roles={['HOST', 'VENDOR']}>
+                <QuotationView />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/vendor/quotations" element={vendor(<VendorQuotations />)} />
+          <Route path="/vendor/requests/:id/quote" element={vendor(<QuotationBuilder />)} />
         </Route>
       </Routes>
     )

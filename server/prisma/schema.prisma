@@ -49,6 +49,7 @@ model Occasion {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   requests       ServiceRequest[]
+  bookings       Booking[]
 
   @@index([hostId])
 }
@@ -89,6 +90,8 @@ model Listing {
   updatedAt   DateTime  @updatedAt
   requests    ServiceRequest[]
   unavailable UnavailableDate[]
+  quoteSeq    Int              @default(0)
+  bookings    Booking[]
   
 
   @@index([category, city])
@@ -118,6 +121,8 @@ model ServiceRequest {
   respondedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+  quotations  Quotation[]
+  booking     Booking?
 
   @@index([listingId, status])
   @@index([occasionId])
@@ -132,4 +137,74 @@ model UnavailableDate {
   createdAt DateTime @default(now())
 
   @@unique([listingId, date])
+}
+
+enum QuotationStatus {
+  SENT
+  ACCEPTED
+  DECLINED
+  REVISION_REQUESTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Quotation {
+  id             Int             @id @default(autoincrement())
+  requestId      Int
+  request        ServiceRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  number         String
+  version        Int             @default(1)
+  status         QuotationStatus @default(SENT)
+  validUntil     DateTime        @db.Date
+  guests         Int
+  discount       Int             @default(0)
+  totalAmount    Int
+  advancePercent Int             @default(20)
+  terms          String?
+  message        String?
+  hostNote       String?
+  systemNote     String?
+  respondedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  items          QuotationItem[]
+  booking        Booking?
+
+  @@unique([requestId, version])
+  @@index([status, validUntil])
+}
+
+model QuotationItem {
+  id          Int       @id @default(autoincrement())
+  quotationId Int
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  position    Int
+  description String
+  quantity    Int
+  unitPrice   Int
+  amount      Int
+}
+
+model Booking {
+  id             Int            @id @default(autoincrement())
+  requestId      Int            @unique
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quotationId    Int            @unique
+  quotation      Quotation      @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  listingId      Int
+  listing        Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  occasionId     Int
+  occasion       Occasion       @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  category       Category
+  date           DateTime       @db.Date
+  totalAmount    Int
+  advancePercent Int
+  status         BookingStatus  @default(CONFIRMED)
+  createdAt      DateTime       @default(now())
+
+  @@index([listingId, date])
 }

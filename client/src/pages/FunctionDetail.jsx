@@ -8,8 +8,9 @@ import { Alert, Badge, Button, Card, PageHeader, Photo, Spinner } from '../compo
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { daysUntil, formatDate, typeOf } from '../data/occasionTypes'
+import ComparePanel from '../components/ComparePanel'
 
-const COMING = ['Quotations and invoices', 'Guests and invitation', 'Tasks and budget', 'Moi records']
+const COMING = ['Invoices and payments', 'Guests and invitation', 'Tasks and budget', 'Moi records']
 
 export default function FunctionDetail() {
   const { id } = useParams()
@@ -180,7 +181,8 @@ export default function FunctionDetail() {
           </section>
 
           <Journey date={occasion.date} />
-
+          <ComparePanel occasionId={occasion.id} watch={requests} />
+          
           <section>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-2xl text-maroon">Vendor requests</h2>

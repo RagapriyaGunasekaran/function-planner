@@ -32,7 +32,7 @@ const VENDOR_NAV = [
   { to: '/listing', label: 'My listing', icon: Store, match: ['/listing'] },
   { to: '/vendor/requests', label: 'Requests', icon: Inbox, match: ['/vendor/requests'] },
   { to: '/vendor/calendar', label: 'Calendar', icon: CalendarDays, match: ['/vendor/calendar'] },
-  { label: 'Quotations', icon: FileText, soon: true },
+  { to: '/vendor/quotations', label: 'Quotations', icon: FileText, match: ['/vendor/quotations', '/quotations'] },
   { label: 'Invoices', icon: Receipt, soon: true },
 ]
 

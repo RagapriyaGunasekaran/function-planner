@@ -5,11 +5,13 @@ import RequestCard from '../components/RequestCard'
 import { Alert, Button, EmptyState, PageHeader, Select, Spinner } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
+import useFocusTick from '../hooks/useFocusTick'
 
 const isActive = (r) => r.status === 'PENDING' || r.status === 'ACCEPTED'
 
 export default function HostRequests() {
   const { token } = useAuth()
+  const tick = useFocusTick()
   const [params, setParams] = useSearchParams()
   const filter = params.get('function') || ''
   const [requests, setRequests] = useState(null)
@@ -25,7 +27,7 @@ export default function HostRequests() {
 
   useEffect(() => {
     load()
-  }, [load])
+  }, [load, tick])
 
   const cancel = async (id) => {
     setError('')

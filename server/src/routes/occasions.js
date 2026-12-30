@@ -96,12 +96,27 @@ router.patch('/:id', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const occasion = await tx.occasion.update({ where: { id }, data: parsed.data })
     let cancelled = 0
-    if (dateChanged) {
-      const r = await tx.serviceRequest.updateMany({
+        if (dateChanged) {
+      const affected = await tx.serviceRequest.findMany({
         where: { occasionId: id, status: { in: ['PENDING', 'ACCEPTED'] } },
-        data: { status: 'CANCELLED', systemNote: 'The function date was changed' },
+        select: { id: true },
       })
-      cancelled = r.count
+      const ids = affected.map((a) => a.id)
+      cancelled = ids.length
+      if (ids.length) {
+        await tx.serviceRequest.updateMany({
+          where: { id: { in: ids } },
+          data: { status: 'CANCELLED', systemNote: 'The function date was changed' },
+        })
+        await tx.quotation.updateMany({
+          where: { requestId: { in: ids }, status: { in: ['SENT', 'REVISION_REQUESTED'] } },
+          data: { status: 'WITHDRAWN', systemNote: 'The function date was changed' },
+        })
+        await tx.booking.updateMany({
+          where: { requestId: { in: ids }, status: 'CONFIRMED' },
+          data: { status: 'CANCELLED' },
+        })
+      }
     }
     return { occasion, cancelled }
   })

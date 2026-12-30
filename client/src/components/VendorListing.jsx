@@ -188,14 +188,16 @@ export default function VendorListing() {
             </label>
           </Card>
 
-          {error && <Alert>{error}</Alert>}
-          {saved && <Alert tone="success">Saved.</Alert>}
+                <div className="mb-6 space-y-3">
+        {error && <Alert>{error}</Alert>}
+        {saved && <Alert tone="success">Saved.</Alert>}
+      </div>
         </form>
 
         <aside className="lg:sticky lg:top-6">
           <p className="mb-2 text-sm text-stone-600">How families see your listing</p>
           <article className="overflow-hidden rounded-2xl border border-gold/30 bg-white shadow-sm">
-            <Photo src={form.imageUrl.startsWith('https://') ? form.imageUrl : null} className="relative h-40">
+                        <Photo src={/^(https:\/\/|\/images\/)/.test(form.imageUrl) ? form.imageUrl : null} className="relative h-40">
               <span className="absolute left-3 top-3">
                 <Badge>{cat.label}</Badge>
               </span>

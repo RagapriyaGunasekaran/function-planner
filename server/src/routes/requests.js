@@ -56,6 +56,22 @@ router.post('/', async (req, res) => {
     })
   }
 
+    const categoryBooked = await prisma.booking.findFirst({
+    where: { occasionId, category: listing.category, status: 'CONFIRMED' },
+    select: { id: true },
+  })
+  if (categoryBooked) {
+    return res.status(409).json({ error: 'You have already confirmed a vendor in this category for this function' })
+  }
+
+  const alreadyBooked = await prisma.booking.findFirst({
+    where: { listingId, date: occasion.date, status: 'CONFIRMED' },
+    select: { id: true },
+  })
+  if (alreadyBooked) {
+    return res.status(409).json({ error: 'This vendor is not available on your function date' })
+  }
+
   const blocked = await prisma.unavailableDate.findUnique({
     where: { listingId_date: { listingId, date: occasion.date } },
   })
@@ -114,6 +130,12 @@ router.get('/', async (req, res) => {
     include: {
       listing: LISTING_VIEW,
       occasion: { select: { id: true, title: true, type: true, date: true, city: true } },
+      quotations: {
+        orderBy: { version: 'desc' },
+        take: 1,
+        select: { id: true, number: true, version: true, status: true, totalAmount: true, validUntil: true },
+      },
+      booking: { select: { id: true, status: true } },
     },
   })
   res.json({ requests })
@@ -123,11 +145,25 @@ router.patch('/:id/cancel', async (req, res) => {
   const id = Number(req.params.id)
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Request not found' })
 
-  const result = await prisma.serviceRequest.updateMany({
-    where: { id, occasion: { hostId: req.user.id }, status: { in: ACTIVE } },
-    data: { status: 'CANCELLED' },
+  // cancelling closes the quotations and frees a confirmed date, all together
+  const done = await prisma.$transaction(async (tx) => {
+    const r = await tx.serviceRequest.updateMany({
+      where: { id, occasion: { hostId: req.user.id }, status: { in: ACTIVE } },
+      data: { status: 'CANCELLED' },
+    })
+    if (r.count === 0) return false
+    await tx.quotation.updateMany({
+      where: { requestId: id, status: { in: ['SENT', 'REVISION_REQUESTED'] } },
+      data: { status: 'WITHDRAWN', systemNote: 'The family cancelled the request' },
+    })
+    await tx.booking.updateMany({
+      where: { requestId: id, status: 'CONFIRMED' },
+      data: { status: 'CANCELLED' },
+    })
+    return true
   })
-  if (result.count === 0) {
+
+  if (!done) {
     const exists = await prisma.serviceRequest.findFirst({
       where: { id, occasion: { hostId: req.user.id } },
       select: { id: true },

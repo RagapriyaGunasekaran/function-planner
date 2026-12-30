@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { formatDate, typeOf } from '../data/occasionTypes'
 import { timeLeft } from '../data/requests'
+import useFocusTick from '../hooks/useFocusTick'
 
 function Stat({ value, label, children }) {
   return (
@@ -18,6 +19,7 @@ function Stat({ value, label, children }) {
 }
 
 export default function VendorOverview() {
+  const tick = useFocusTick()
   const { user, token } = useAuth()
   const [state, setState] = useState(null)
   const [error, setError] = useState('')
@@ -30,7 +32,7 @@ export default function VendorOverview() {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, tick])
 
   const title = `Welcome, ${user.name.split(' ')[0]}`
 

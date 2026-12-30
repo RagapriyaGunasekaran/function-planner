@@ -7,6 +7,8 @@ import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { daysUntil, formatDate, typeOf } from '../data/occasionTypes'
 import { statusMeta, timeLeft } from '../data/requests'
+import useFocusTick from '../hooks/useFocusTick'
+import VendorQuoteActions from '../components/VendorQuoteActions'
 
 const TABS = [
   { id: 'new', label: 'New', match: ['PENDING'] },
@@ -149,15 +151,14 @@ function VendorRequestCard({ r, onReply }) {
           </Button>
         </div>
       )}
-      {r.status === 'ACCEPTED' && (
-        <p className="text-sm text-stone-600">Next step: send a quotation (coming soon).</p>
-      )}
+      {r.status === 'ACCEPTED' && <VendorQuoteActions r={r} />}
     </Card>
   )
 }
 
 export default function VendorRequests() {
   const { token } = useAuth()
+  const tick = useFocusTick()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('new')
@@ -173,7 +174,7 @@ export default function VendorRequests() {
 
   useEffect(() => {
     load()
-  }, [load])
+  }, [load, tick])
 
   if (error && !data) {
     return (

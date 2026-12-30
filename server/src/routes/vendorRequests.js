@@ -27,6 +27,11 @@ router.get('/', async (req, res) => {
       occasion: {
         select: { title: true, type: true, city: true, host: { select: { name: true, phone: true } } },
       },
+            quotations: {
+        orderBy: { version: 'desc' },
+        take: 1,
+        select: { id: true, number: true, version: true, status: true, totalAmount: true, validUntil: true },
+      },
     },
   })
 
@@ -74,6 +79,13 @@ router.patch('/:id/respond', async (req, res) => {
       return res.status(409).json({
         error: 'You marked this date as unavailable. Unblock it in your calendar, or decline.',
       })
+    }
+    const booked = await prisma.booking.findFirst({
+      where: { listingId: listing.id, date: request.date, status: 'CONFIRMED' },
+      select: { id: true },
+    })
+    if (booked) {
+      return res.status(409).json({ error: 'You already have a confirmed booking on this date. Decline this request.' })
     }
   }
 

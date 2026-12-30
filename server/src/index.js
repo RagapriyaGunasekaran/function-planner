@@ -10,6 +10,8 @@ import vendorListingRoutes from './routes/vendorListing.js'
 import requestRoutes from './routes/requests.js'
 import vendorRequestRoutes from './routes/vendorRequests.js'
 import vendorCalendarRoutes from './routes/vendorCalendar.js'
+import quotationRoutes from './routes/quotations.js'
+import vendorQuotationRoutes from './routes/vendorQuotations.js'
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing in .env')
@@ -39,6 +41,8 @@ app.use('/api/vendor/listing', vendorListingRoutes)
 app.use('/api/requests', requestRoutes)
 app.use('/api/vendor/requests', vendorRequestRoutes)
 app.use('/api/vendor/calendar', vendorCalendarRoutes)
+app.use('/api/quotations', quotationRoutes)
+app.use('/api/vendor', vendorQuotationRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })
@@ -47,6 +51,10 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON' })
+  }
+  // errors thrown with a status (HttpError) carry a message that is safe to show
+  if (err.status && err.status < 500) {
+    return res.status(err.status).json({ error: err.message })
   }
   console.error(err)
   res.status(500).json({ error: 'Something went wrong' })

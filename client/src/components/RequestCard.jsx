@@ -1,16 +1,27 @@
 import { useState } from 'react'
-import { Clock, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Clock, MapPin } from 'lucide-react'
 import { Badge, Button, Card } from './ui'
 import RequestTracker from './RequestTracker'
 import { catOf, unitLabel } from '../data/categories'
 import { formatDate } from '../data/occasionTypes'
+import { quoteStatus, validityClass, validityLabel } from '../data/quotations'
 import { statusMeta, timeLeft } from '../data/requests'
 import { fmt } from '../data/pricing'
+
+// how far a request has really got: 0 requested, 1 replied, 2 quotation, 3 confirmed
+function stageOf(r) {
+  if (r.booking?.status === 'CONFIRMED') return 3
+  if (r.status === 'ACCEPTED') return r.quotations?.length ? 2 : 1
+  return 0
+}
 
 export default function RequestCard({ request: r, onCancel, showFunction = false }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const meta = statusMeta[r.status]
+  const q = r.quotations?.[0]
+  const booked = r.booking?.status === 'CONFIRMED'
   const cancellable = r.status === 'PENDING' || r.status === 'ACCEPTED'
 
   const cancel = async () => {
@@ -41,7 +52,7 @@ export default function RequestCard({ request: r, onCancel, showFunction = false
           )}
         </div>
         <div className="text-right">
-          <Badge tone={meta.tone}>{meta.label}</Badge>
+          <Badge tone={booked ? 'success' : meta.tone}>{booked ? 'Booking confirmed' : meta.label}</Badge>
           {r.status === 'PENDING' && (
             <p className="mt-2 flex items-center justify-end gap-1 text-xs text-stone-600">
               <Clock size={13} aria-hidden="true" /> {timeLeft(r.expiresAt)}
@@ -50,7 +61,7 @@ export default function RequestCard({ request: r, onCancel, showFunction = false
         </div>
       </div>
 
-      <RequestTracker status={r.status} />
+      <RequestTracker status={r.status} stage={stageOf(r)} />
 
       {r.note && (
         <p className="rounded-xl bg-gold/10 p-3 text-sm text-stone-800">
@@ -63,15 +74,35 @@ export default function RequestCard({ request: r, onCancel, showFunction = false
         </p>
       )}
       {r.systemNote && <p className="text-sm italic text-stone-600">{r.systemNote}</p>}
-      {r.status === 'ACCEPTED' && (
-        <p className="text-sm text-stone-700">The vendor accepted. A quotation from them comes next.</p>
+
+      {r.status === 'ACCEPTED' && !q && (
+        <p className="text-sm text-stone-700">The vendor accepted. Waiting for their quotation.</p>
+      )}
+      {q && r.status === 'ACCEPTED' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/30 p-4">
+          <div className="text-sm">
+            <p>
+              {q.number}
+              {q.version > 1 ? ` v${q.version}` : ''} · <span className="font-medium">{fmt(q.totalAmount)}</span>{' '}
+              <Badge tone={quoteStatus[q.status].tone}>{quoteStatus[q.status].label}</Badge>
+            </p>
+            {q.status === 'SENT' && (
+              <p className={`mt-1 text-xs ${validityClass(q.validUntil)}`}>{validityLabel(q.validUntil)}</p>
+            )}
+          </div>
+          <Button as={Link} to={`/quotations/${q.id}`} variant={q.status === 'SENT' ? 'primary' : 'secondary'}>
+            {q.status === 'SENT' ? 'Review and decide' : 'View'} <ArrowRight size={16} aria-hidden="true" />
+          </Button>
+        </div>
       )}
 
       {cancellable && (
         <div className="flex flex-wrap items-center gap-2">
           {confirming ? (
             <>
-              <span className="text-sm text-stone-700">Cancel this request?</span>
+              <span className="text-sm text-stone-700">
+                {booked ? 'Cancel this booking and free the date?' : 'Cancel this request?'}
+              </span>
               <Button variant="danger" busy={busy} onClick={cancel}>
                 Yes, cancel
               </Button>
@@ -81,7 +112,7 @@ export default function RequestCard({ request: r, onCancel, showFunction = false
             </>
           ) : (
             <Button variant="secondary" onClick={() => setConfirming(true)}>
-              Cancel request
+              {booked ? 'Cancel booking' : 'Cancel request'}
             </Button>
           )}
         </div>

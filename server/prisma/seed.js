@@ -34,7 +34,7 @@ for (const v of demo) {
   })
   await prisma.listing.upsert({
     where: { vendorId: user.id },
-    update: v.listing,
+    update: {},
     create: { ...v.listing, vendorId: user.id },
   })
 }

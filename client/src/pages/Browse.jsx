@@ -9,6 +9,7 @@ import { categories, catOf, unitLabel } from '../data/categories'
 import { daysUntil, formatDate } from '../data/occasionTypes'
 import { statusMeta } from '../data/requests'
 import { fmt } from '../data/pricing'
+import useFocusTick from '../hooks/useFocusTick'
 
 const sorters = {
   'price-asc': (a, b) => a.priceFrom - b.priceFrom,
@@ -52,6 +53,7 @@ function ListingAction({ l, current, req, onRequest }) {
 }
 
 export default function Browse() {
+  const tick = useFocusTick()
   const { token } = useAuth()
   const [occasions, setOccasions] = useState(null)
   const [functionId, setFunctionId] = useState('')
@@ -65,20 +67,23 @@ export default function Browse() {
   const [dialogListing, setDialogListing] = useState(null)
   const [sent, setSent] = useState('')
 
-  useEffect(() => {
+    useEffect(() => {
     let cancelled = false
     api('/occasions', { token })
       .then((o) => {
         if (cancelled) return
         setOccasions(o.occasions)
-        const pick = o.occasions.find((x) => daysUntil(x.date) >= 0) ?? o.occasions[0]
-        setFunctionId(pick ? String(pick.id) : '')
+        setFunctionId((prev) => {
+          if (prev && o.occasions.some((x) => String(x.id) === prev)) return prev
+          const pick = o.occasions.find((x) => daysUntil(x.date) >= 0) ?? o.occasions[0]
+          return pick ? String(pick.id) : ''
+        })
       })
       .catch((e) => !cancelled && setError(e.message))
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, tick])
 
   const current = occasions?.find((o) => String(o.id) === functionId)
   const currentId = current?.id ?? null
