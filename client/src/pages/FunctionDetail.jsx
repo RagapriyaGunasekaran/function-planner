@@ -10,8 +10,9 @@ import { api } from '../api'
 import { daysUntil, formatDate, typeOf } from '../data/occasionTypes'
 import ComparePanel from '../components/ComparePanel'
 import MoneyPanel from '../components/MoneyPanel'
+import GuestsSummary from '../components/GuestsSummary'
 
-const COMING = ['Guests and invitation', 'Tasks and budget', 'Moi records']
+const COMING = ['Invitation designs', 'Tasks and budget', 'Moi records']
 
 export default function FunctionDetail() {
   const { id } = useParams()
@@ -184,6 +185,7 @@ export default function FunctionDetail() {
           <Journey date={occasion.date} />
           <ComparePanel occasionId={occasion.id} watch={requests} />
           <MoneyPanel occasionId={occasion.id} title={occasion.title} watch={requests} />
+          <GuestsSummary occasionId={occasion.id} />
 
           <section>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

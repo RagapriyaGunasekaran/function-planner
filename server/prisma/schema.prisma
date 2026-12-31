@@ -35,6 +35,7 @@ model User {
   createdAt    DateTime   @default(now())
   occasions    Occasion[]
   listing      Listing?
+  families     Family[]
 }
 
 model Occasion {
@@ -50,6 +51,10 @@ model Occasion {
   updatedAt      DateTime     @updatedAt
   requests       ServiceRequest[]
   bookings       Booking[]
+  invites           Invite[]
+  collectReplies    Boolean  @default(false)
+  attendancePercent Int      @default(70)
+  headcountOverride Int?
 
   @@index([hostId])
 }
@@ -275,4 +280,52 @@ model Payment {
   createdAt  DateTime      @default(now())
 
   @@index([invoiceId, status])
+}
+
+enum Reply {
+  PENDING
+  COMING
+  MAYBE
+  NOT_COMING
+}
+
+enum RepliedBy {
+  GUEST
+  HOST
+}
+
+model Family {
+  id        Int      @id @default(autoincrement())
+  hostId    Int
+  host      User     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  relation  String?
+  members   Int      @default(4)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  invites   Invite[]
+
+  @@unique([hostId, phone])
+  @@index([hostId, name])
+}
+
+model Invite {
+  id         Int        @id @default(autoincrement())
+  occasionId Int
+  occasion   Occasion   @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  familyId   Int
+  family     Family     @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  token      String     @unique
+  members    Int
+  reply      Reply      @default(PENDING)
+  repliedBy  RepliedBy?
+  replyNote  String?
+  repliedAt  DateTime?
+  sentAt     DateTime?
+  openedAt   DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@unique([occasionId, familyId])
+  @@index([occasionId, reply])
 }

@@ -27,11 +27,25 @@ import VendorQuotations from './pages/VendorQuotations'
 import InvoiceView from './pages/InvoiceView'
 import VendorInvoices from './pages/VendorInvoices'
 import VendorBooking from './pages/VendorBooking'
+import Guests from './pages/Guests'
+import Families from './pages/Families'
+import PublicInvite from './pages/PublicInvite'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
 const AUTH = ['/login', '/register']
-const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor', '/quotations', '/invoices']
+const PUBLIC_INVITE = ['/i']
+const WORKSPACE = [
+  '/dashboard',
+  '/functions',
+  '/browse',
+  '/requests',
+  '/listing',
+  '/vendor',
+  '/quotations',
+  '/invoices',
+  '/families',
+]
 const startsWith = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'))
 
 const host = (el) => <ProtectedRoute roles={['HOST']}>{el}</ProtectedRoute>
@@ -41,6 +55,15 @@ const both = (el) => <ProtectedRoute roles={['HOST', 'VENDOR']}>{el}</ProtectedR
 export default function App() {
   const location = useLocation()
   const { pathname } = location
+
+  // a guest's invitation: no login, no navbar
+  if (startsWith(pathname, PUBLIC_INVITE)) {
+    return (
+      <Routes>
+        <Route path="/i/:token" element={<PublicInvite />} />
+      </Routes>
+    )
+  }
 
   // sign-in pages: their own layout, no public navbar
   if (startsWith(pathname, AUTH)) {
@@ -60,6 +83,8 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/functions/new" element={host(<NewFunction />)} />
           <Route path="/functions/:id" element={host(<FunctionDetail />)} />
+          <Route path="/functions/:id/guests" element={host(<Guests />)} />
+          <Route path="/families" element={host(<Families />)} />
           <Route path="/browse" element={host(<Browse />)} />
           <Route path="/requests" element={host(<HostRequests />)} />
           <Route path="/quotations/:id" element={both(<QuotationView />)} />

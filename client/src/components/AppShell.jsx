@@ -22,7 +22,7 @@ const HOST_NAV = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: ['/dashboard', '/functions', '/invoices'] },
   { to: '/browse', label: 'Browse vendors', icon: Search, match: ['/browse'] },
   { to: '/requests', label: 'Requests', icon: Inbox, match: ['/requests', '/quotations'] },
-  { label: 'Guests', icon: Users, soon: true },
+  { to: '/families', label: 'Families', icon: Users, match: ['/families'] },
   { label: 'Budget', icon: Wallet, soon: true },
   { label: 'Moi records', icon: BookOpen, soon: true },
 ]
