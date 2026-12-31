@@ -24,15 +24,19 @@ import VendorCalendar from './pages/VendorCalendar'
 import QuotationView from './pages/QuotationView'
 import QuotationBuilder from './pages/QuotationBuilder'
 import VendorQuotations from './pages/VendorQuotations'
+import InvoiceView from './pages/InvoiceView'
+import VendorInvoices from './pages/VendorInvoices'
+import VendorBooking from './pages/VendorBooking'
 
 const page = (el) => <PageTransition>{el}</PageTransition>
 
 const AUTH = ['/login', '/register']
-const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor', '/quotations']
+const WORKSPACE = ['/dashboard', '/functions', '/browse', '/requests', '/listing', '/vendor', '/quotations', '/invoices']
 const startsWith = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'))
 
 const host = (el) => <ProtectedRoute roles={['HOST']}>{el}</ProtectedRoute>
 const vendor = (el) => <ProtectedRoute roles={['VENDOR']}>{el}</ProtectedRoute>
+const both = (el) => <ProtectedRoute roles={['HOST', 'VENDOR']}>{el}</ProtectedRoute>
 
 export default function App() {
   const location = useLocation()
@@ -58,19 +62,15 @@ export default function App() {
           <Route path="/functions/:id" element={host(<FunctionDetail />)} />
           <Route path="/browse" element={host(<Browse />)} />
           <Route path="/requests" element={host(<HostRequests />)} />
+          <Route path="/quotations/:id" element={both(<QuotationView />)} />
+          <Route path="/invoices/:id" element={both(<InvoiceView />)} />
           <Route path="/listing" element={vendor(<VendorListing />)} />
           <Route path="/vendor/requests" element={vendor(<VendorRequests />)} />
-          <Route path="/vendor/calendar" element={vendor(<VendorCalendar />)} />
-          <Route
-            path="/quotations/:id"
-            element={
-              <ProtectedRoute roles={['HOST', 'VENDOR']}>
-                <QuotationView />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/vendor/quotations" element={vendor(<VendorQuotations />)} />
           <Route path="/vendor/requests/:id/quote" element={vendor(<QuotationBuilder />)} />
+          <Route path="/vendor/quotations" element={vendor(<VendorQuotations />)} />
+          <Route path="/vendor/calendar" element={vendor(<VendorCalendar />)} />
+          <Route path="/vendor/invoices" element={vendor(<VendorInvoices />)} />
+          <Route path="/vendor/bookings/:id" element={vendor(<VendorBooking />)} />
         </Route>
       </Routes>
     )

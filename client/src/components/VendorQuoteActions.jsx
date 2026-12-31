@@ -7,7 +7,8 @@ import { quoteStatus, validityClass, validityLabel } from '../data/quotations'
 // shown on an accepted request in the vendor's inbox
 export default function VendorQuoteActions({ r }) {
   const q = r.quotations?.[0]
-  const canSend = !q || ['REVISION_REQUESTED', 'EXPIRED', 'WITHDRAWN'].includes(q.status)
+  const booked = r.booking?.status === 'CONFIRMED'
+  const canSend = !booked && (!q || ['REVISION_REQUESTED', 'EXPIRED', 'WITHDRAWN'].includes(q.status))
 
   return (
     <div className="space-y-3 rounded-xl border border-gold/30 p-4">
@@ -23,10 +24,15 @@ export default function VendorQuoteActions({ r }) {
       {q?.status === 'SENT' && <p className={`text-xs ${validityClass(q.validUntil)}`}>{validityLabel(q.validUntil)}</p>}
       {q?.status === 'REVISION_REQUESTED' && <p className="text-sm text-stone-700">The family asked for a revision.</p>}
       {q?.status === 'DECLINED' && <p className="text-sm text-stone-700">The family declined your quotation.</p>}
-      {q?.status === 'ACCEPTED' && <p className="text-sm text-stone-700">Accepted. The booking is confirmed.</p>}
+      {booked && <p className="text-sm text-stone-700">Booking confirmed. Issue invoices and record payments next.</p>}
       {!q && <p className="text-sm text-stone-700">Next step: send the family a quotation.</p>}
 
       <div className="flex flex-wrap gap-2">
+        {booked && (
+          <Button as={Link} to={`/vendor/bookings/${r.booking.id}`}>
+            Manage invoices <ArrowRight size={16} aria-hidden="true" />
+          </Button>
+        )}
         {canSend && (
           <Button as={Link} to={`/vendor/requests/${r.id}/quote`}>
             {q ? 'Send a new version' : 'Create quotation'}

@@ -2,8 +2,10 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../db.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
+import { HttpError } from '../utils/httpError.js'
 import { expireStale } from '../utils/requests.js'
 import { startOfTodayUTC } from '../utils/dates.js'
+import { INVOICES_LIGHT, bookingMoney } from '../utils/money.js'
 
 const router = Router()
 router.use(requireAuth, requireRole('HOST'))
@@ -56,7 +58,7 @@ router.post('/', async (req, res) => {
     })
   }
 
-    const categoryBooked = await prisma.booking.findFirst({
+  const categoryBooked = await prisma.booking.findFirst({
     where: { occasionId, category: listing.category, status: 'CONFIRMED' },
     select: { id: true },
   })
@@ -124,7 +126,7 @@ router.get('/', async (req, res) => {
   }
 
   await expireStale()
-  const requests = await prisma.serviceRequest.findMany({
+  const rows = await prisma.serviceRequest.findMany({
     where: { occasion: { hostId: req.user.id }, ...(occasionId && { occasionId }) },
     orderBy: { createdAt: 'desc' },
     include: {
@@ -135,8 +137,24 @@ router.get('/', async (req, res) => {
         take: 1,
         select: { id: true, number: true, version: true, status: true, totalAmount: true, validUntil: true },
       },
-      booking: { select: { id: true, status: true } },
+      booking: { select: { id: true, status: true, totalAmount: true, advancePercent: true, invoices: INVOICES_LIGHT } },
     },
+  })
+
+  const requests = rows.map((r) => {
+    if (!r.booking) return r
+    const m = bookingMoney(r.booking)
+    return {
+      ...r,
+      booking: {
+        id: r.booking.id,
+        status: r.booking.status,
+        totalAmount: m.totalAmount,
+        paid: m.paid,
+        outstanding: m.outstanding,
+        settled: m.settled,
+      },
+    }
   })
   res.json({ requests })
 })
@@ -145,32 +163,43 @@ router.patch('/:id/cancel', async (req, res) => {
   const id = Number(req.params.id)
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Request not found' })
 
-  // cancelling closes the quotations and frees a confirmed date, all together
-  const done = await prisma.$transaction(async (tx) => {
-    const r = await tx.serviceRequest.updateMany({
-      where: { id, occasion: { hostId: req.user.id }, status: { in: ACTIVE } },
-      data: { status: 'CANCELLED' },
+  await prisma.$transaction(async (tx) => {
+    const own = await tx.serviceRequest.findFirst({
+      where: { id, occasion: { hostId: req.user.id } },
+      select: { status: true },
     })
-    if (r.count === 0) return false
+    if (!own) throw new HttpError(404, 'Request not found')
+    if (!ACTIVE.includes(own.status)) throw new HttpError(409, 'This request can no longer be cancelled')
+
+    // lock this booking's invoices so a payment cannot slip in while we check
+    await tx.$queryRaw`
+      SELECT i."id" FROM "Invoice" i
+      JOIN "Booking" b ON b."id" = i."bookingId"
+      WHERE b."requestId" = ${id}
+      FOR UPDATE OF i`
+
+    // once money has changed hands, a cancellation is settled with the vendor, not here
+    const paid = await tx.payment.count({
+      where: { status: 'RECORDED', invoice: { booking: { requestId: id, status: 'CONFIRMED' } } },
+    })
+    if (paid > 0) {
+      throw new HttpError(409, 'Payments are already recorded for this booking. Please settle the cancellation with the vendor.')
+    }
+
+    await tx.serviceRequest.update({ where: { id }, data: { status: 'CANCELLED' } })
     await tx.quotation.updateMany({
       where: { requestId: id, status: { in: ['SENT', 'REVISION_REQUESTED'] } },
       data: { status: 'WITHDRAWN', systemNote: 'The family cancelled the request' },
+    })
+    await tx.invoice.updateMany({
+      where: { status: 'ISSUED', booking: { requestId: id, status: 'CONFIRMED' } },
+      data: { status: 'CANCELLED' },
     })
     await tx.booking.updateMany({
       where: { requestId: id, status: 'CONFIRMED' },
       data: { status: 'CANCELLED' },
     })
-    return true
   })
-
-  if (!done) {
-    const exists = await prisma.serviceRequest.findFirst({
-      where: { id, occasion: { hostId: req.user.id } },
-      select: { id: true },
-    })
-    if (!exists) return res.status(404).json({ error: 'Request not found' })
-    return res.status(409).json({ error: 'This request can no longer be cancelled' })
-  }
   res.json({ ok: true })
 })
 

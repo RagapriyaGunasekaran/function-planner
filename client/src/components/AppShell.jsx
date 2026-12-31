@@ -19,9 +19,9 @@ import {
 import { useAuth } from '../auth/AuthContext'
 
 const HOST_NAV = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: ['/dashboard', '/functions'] },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: ['/dashboard', '/functions', '/invoices'] },
   { to: '/browse', label: 'Browse vendors', icon: Search, match: ['/browse'] },
-  { to: '/requests', label: 'Requests', icon: Inbox, match: ['/requests'] },
+  { to: '/requests', label: 'Requests', icon: Inbox, match: ['/requests', '/quotations'] },
   { label: 'Guests', icon: Users, soon: true },
   { label: 'Budget', icon: Wallet, soon: true },
   { label: 'Moi records', icon: BookOpen, soon: true },
@@ -33,7 +33,7 @@ const VENDOR_NAV = [
   { to: '/vendor/requests', label: 'Requests', icon: Inbox, match: ['/vendor/requests'] },
   { to: '/vendor/calendar', label: 'Calendar', icon: CalendarDays, match: ['/vendor/calendar'] },
   { to: '/vendor/quotations', label: 'Quotations', icon: FileText, match: ['/vendor/quotations', '/quotations'] },
-  { label: 'Invoices', icon: Receipt, soon: true },
+  { to: '/vendor/invoices', label: 'Invoices', icon: Receipt, match: ['/vendor/invoices', '/vendor/bookings', '/invoices'] },
 ]
 
 function NavItem({ item, pathname }) {
@@ -124,13 +124,13 @@ export default function AppShell({ children }) {
   }, [open])
 
   return (
-    <div className="min-h-screen bg-cream lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 lg:block">
+    <div className="min-h-screen bg-cream lg:flex print:bg-white">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 lg:block print:hidden">
         <Sidebar nav={nav} user={user} pathname={pathname} onLogout={logout} />
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-maroon-dark px-4 text-cream lg:hidden">
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-maroon-dark px-4 text-cream lg:hidden print:hidden">
           <Link to="/dashboard" className="font-display text-xl text-gold">
             Mangalam
           </Link>
@@ -144,11 +144,11 @@ export default function AppShell({ children }) {
           </button>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 print:max-w-none print:p-0">{children}</main>
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <button
             type="button"
             aria-label="Close menu"

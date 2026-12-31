@@ -92,7 +92,7 @@ function DecisionDialog({ kind, data, onClose, onDone }) {
                     closed.
                   </li>
                   <li>The vendor's contact number is shared with you.</li>
-                  <li>The vendor issues an invoice for the advance (coming next).</li>
+                  <li>The vendor can then issue invoices for the advance and the balance.</li>
                 </ul>
               </div>
             </>
@@ -232,7 +232,7 @@ export default function QuotationView() {
               </div>
               <h2 className="mt-3 font-display text-2xl text-maroon">Booking confirmed</h2>
               <p className="mt-1 text-sm text-stone-700">
-                {formatDate(data.occasion.date)} is booked. An invoice for the advance comes next.
+                {formatDate(data.occasion.date)} is booked. Invoices and payments are tracked from here.
               </p>
               {data.contact && (
                 <p className="mt-4 rounded-xl bg-gold/10 p-3 text-sm">
@@ -240,6 +240,13 @@ export default function QuotationView() {
                   {data.contact.phone ? ` · ${data.contact.phone}` : ' (no phone number shared)'}
                 </p>
               )}
+              <Button
+                as={Link}
+                to={isHost ? `/functions/${data.occasion.id}` : `/vendor/bookings/${data.booking.id}`}
+                className="mt-4 w-full"
+              >
+                {isHost ? 'See payments' : 'Manage invoices'}
+              </Button>
             </Card>
           )}
 

@@ -92,6 +92,7 @@ model Listing {
   unavailable UnavailableDate[]
   quoteSeq    Int              @default(0)
   bookings    Booking[]
+  invoiceSeq  Int              @default(0)
   
 
   @@index([category, city])
@@ -205,6 +206,73 @@ model Booking {
   advancePercent Int
   status         BookingStatus  @default(CONFIRMED)
   createdAt      DateTime       @default(now())
+  invoices       Invoice[]
 
   @@index([listingId, date])
+}
+
+enum InvoiceKind {
+  ADVANCE
+  FINAL
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PARTLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+}
+
+enum PaymentStatus {
+  RECORDED
+  VOID
+}
+
+enum PaymentAck {
+  PENDING
+  AGREED
+  DISPUTED
+}
+
+model Invoice {
+  id       Int           @id @default(autoincrement())
+  bookingId Int
+  booking  Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  number   String
+  kind     InvoiceKind
+  amount   Int
+  dueDate  DateTime      @db.Date
+  note     String?
+  status   InvoiceStatus @default(ISSUED)
+  issuedAt DateTime      @default(now())
+  payments Payment[]
+
+  @@index([bookingId])
+}
+
+model Payment {
+  id         Int           @id @default(autoincrement())
+  invoiceId  Int
+  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount     Int
+  method     PaymentMethod
+  paidOn     DateTime      @db.Date
+  reference  String?
+  note       String?
+  status     PaymentStatus @default(RECORDED)
+  voidReason String?
+  voidedAt   DateTime?
+  hostAck    PaymentAck    @default(PENDING)
+  hostNote   String?
+  createdAt  DateTime      @default(now())
+
+  @@index([invoiceId, status])
 }

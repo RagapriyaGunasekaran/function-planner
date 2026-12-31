@@ -9,9 +9,9 @@ import { quoteStatus, validityClass, validityLabel } from '../data/quotations'
 import { statusMeta, timeLeft } from '../data/requests'
 import { fmt } from '../data/pricing'
 
-// how far a request has really got: 0 requested, 1 replied, 2 quotation, 3 confirmed
+// how far a request has really got: 0 requested, 1 replied, 2 quotation, 3 confirmed, 4 paid
 function stageOf(r) {
-  if (r.booking?.status === 'CONFIRMED') return 3
+  if (r.booking?.status === 'CONFIRMED') return r.booking.settled ? 4 : 3
   if (r.status === 'ACCEPTED') return r.quotations?.length ? 2 : 1
   return 0
 }
@@ -74,6 +74,11 @@ export default function RequestCard({ request: r, onCancel, showFunction = false
         </p>
       )}
       {r.systemNote && <p className="text-sm italic text-stone-600">{r.systemNote}</p>}
+      {booked && r.booking.totalAmount > 0 && (
+        <p className="text-sm text-stone-700">
+          Paid <span className="font-medium">{fmt(r.booking.paid)}</span> of {fmt(r.booking.totalAmount)}
+        </p>
+      )}
 
       {r.status === 'ACCEPTED' && !q && (
         <p className="text-sm text-stone-700">The vendor accepted. Waiting for their quotation.</p>

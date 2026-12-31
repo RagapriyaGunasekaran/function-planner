@@ -32,6 +32,7 @@ router.get('/', async (req, res) => {
         take: 1,
         select: { id: true, number: true, version: true, status: true, totalAmount: true, validUntil: true },
       },
+      booking: { select: { id: true, status: true } },
     },
   })
 

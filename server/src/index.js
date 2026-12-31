@@ -12,6 +12,8 @@ import vendorRequestRoutes from './routes/vendorRequests.js'
 import vendorCalendarRoutes from './routes/vendorCalendar.js'
 import quotationRoutes from './routes/quotations.js'
 import vendorQuotationRoutes from './routes/vendorQuotations.js'
+import invoiceRoutes from './routes/invoices.js'
+import vendorBookingRoutes from './routes/vendorBookings.js'
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing in .env')
@@ -43,6 +45,8 @@ app.use('/api/vendor/requests', vendorRequestRoutes)
 app.use('/api/vendor/calendar', vendorCalendarRoutes)
 app.use('/api/quotations', quotationRoutes)
 app.use('/api/vendor', vendorQuotationRoutes)
+app.use('/api/invoices', invoiceRoutes)
+app.use('/api/vendor', vendorBookingRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })

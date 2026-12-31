@@ -53,6 +53,14 @@ function findOwn(id, hostId) {
   return prisma.occasion.findFirst({ where: { id, hostId } })
 }
 
+const recordedPayments = (occasionId, confirmedOnly = false) =>
+  prisma.payment.count({
+    where: {
+      status: 'RECORDED',
+      invoice: { booking: { occasionId, ...(confirmedOnly && { status: 'CONFIRMED' }) } },
+    },
+  })
+
 router.get('/', async (req, res) => {
   const occasions = await prisma.occasion.findMany({
     where: { hostId: req.user.id },
@@ -92,11 +100,18 @@ router.patch('/:id', async (req, res) => {
   const dateChanged =
     parsed.data.date !== undefined && parsed.data.date.getTime() !== existing.date.getTime()
 
+  // after money has changed hands, the vendors must agree to any change
+  if (dateChanged && (await recordedPayments(id, true)) > 0) {
+    return res.status(409).json({
+      error: 'Payments are already recorded for this function, so the date cannot be changed here. Settle it with the vendors first.',
+    })
+  }
+
   // vendors replied for the old date, so those requests are closed with the change
   const result = await prisma.$transaction(async (tx) => {
     const occasion = await tx.occasion.update({ where: { id }, data: parsed.data })
     let cancelled = 0
-        if (dateChanged) {
+    if (dateChanged) {
       const affected = await tx.serviceRequest.findMany({
         where: { occasionId: id, status: { in: ['PENDING', 'ACCEPTED'] } },
         select: { id: true },
@@ -111,6 +126,10 @@ router.patch('/:id', async (req, res) => {
         await tx.quotation.updateMany({
           where: { requestId: { in: ids }, status: { in: ['SENT', 'REVISION_REQUESTED'] } },
           data: { status: 'WITHDRAWN', systemNote: 'The function date was changed' },
+        })
+        await tx.invoice.updateMany({
+          where: { status: 'ISSUED', booking: { requestId: { in: ids }, status: 'CONFIRMED' } },
+          data: { status: 'CANCELLED' },
         })
         await tx.booking.updateMany({
           where: { requestId: { in: ids }, status: 'CONFIRMED' },
@@ -128,6 +147,10 @@ router.delete('/:id', async (req, res) => {
   const id = parseId(req)
   const existing = id && (await findOwn(id, req.user.id))
   if (!existing) return res.status(404).json({ error: 'Function not found' })
+
+  if ((await recordedPayments(id)) > 0) {
+    return res.status(409).json({ error: 'This function has recorded payments, so it cannot be deleted' })
+  }
 
   await prisma.occasion.delete({ where: { id } })
   res.status(204).end()
